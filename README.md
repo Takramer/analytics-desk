@@ -1,19 +1,30 @@
 # Analytics desk
 
-One password-protected page that pulls your site's numbers from Cloudflare Web Analytics, Google Search Console, Bing Webmaster Tools and (optionally) Umami, lays them out in plain English, and asks an AI model what to change.
+One password-protected page for a small website's numbers. It pulls visits, search and speed data from Cloudflare Web Analytics, Google Search Console, Bing Webmaster Tools and (optionally) Umami, says what moved in plain English, and asks an AI model what to change next.
 
-It runs as a single Cloudflare Worker. No database, no build step, no framework. Each source is optional: connect the ones you use. Everything except Umami Cloud's API and Claude runs on free plans:
+**Who it is for:** someone who runs a portfolio, studio or small-business site and wants one page to check once a week, not four dashboards.
 
-| Input | Cost |
-|---|---|
-| Cloudflare Worker, Web Analytics and its API | Free. Analytics go back 90 days; about 1 in 10 page loads is sampled. |
-| Google Search Console API | Free |
-| Bing Webmaster Tools API | Free |
-| AI read on Workers AI (default) | Free up to 10,000 neurons a day; one read uses about 150 to 500 |
-| AI read on Claude (optional) | About $0.10 to $0.25 a read |
-| Umami API (optional) | Free when self-hosted; Pro plan on Umami Cloud |
+**Try it:** there is no public demo, because the page shows private traffic. Deploy your own copy in a few minutes with the button below, then follow [Set up](#set-up).
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Takramer/analytics-desk)
+
+It runs as a single Cloudflare Worker. No database, no build step, no framework. Each source is optional: connect the ones you use.
+
+## How it works
+
+```mermaid
+flowchart LR
+  Browser[Your browser] -- password, then session cookie --> Worker[Cloudflare Worker]
+  Worker --> CF[Cloudflare Web Analytics]
+  Worker --> GSC[Google Search Console]
+  Worker --> Bing[Bing Webmaster Tools]
+  Worker --> Umami[Umami, optional]
+  Worker -- one report --> AI[Workers AI, or Claude with a key]
+  AI -- up to six changes --> Worker
+  Worker -- numbers and the AI read --> Browser
+```
+
+The page talks only to its own Worker. The Worker holds every key, calls each source server-side, turns the replies into one report, and caches it for ten minutes. The AI read is cached for a day per date range.
 
 ## What you get
 
@@ -24,12 +35,23 @@ It runs as a single Cloudflare Worker. No database, no build step, no framework.
 - **Where they come from.** Referring sites, countries, devices. With Umami: channels.
 - **Search.** The searches that showed your site on Google and Bing, with clicks, click rate and position.
 - **Speed.** Core Web Vitals at the 75th percentile from Cloudflare, site-wide and per page.
-- **What to change.** An AI model reads every connected source for the range and returns up to six changes, highest impact first, each with the numbers behind it, what to do and where. One read per range per day is cached; "Read again" asks for a new one.
-
-Visits and pages come from Umami when its API is connected, otherwise from Cloudflare.
+- **What to change.** An AI model reads every connected source for the range and returns up to six changes, highest impact first, each with the numbers behind it, what to do and where. "Read again" asks for a new one.
 - **Setup.** A built-in guide and a live list of which sources are connected, missing a key, or failing.
 
-Ranges: 7, 30 or 90 days. Numbers are cached for ten minutes; Refresh skips the cache.
+Visits and pages come from Umami when its API is connected, otherwise from Cloudflare. Ranges: 7, 30 or 90 days. Refresh skips the cache.
+
+## What it costs
+
+Everything except Umami Cloud's API and Claude runs on free plans.
+
+| Input | Cost |
+|---|---|
+| Cloudflare Worker, Web Analytics and its API | Free. Analytics go back 90 days; about 1 in 10 page loads is sampled. |
+| Google Search Console API | Free |
+| Bing Webmaster Tools API | Free |
+| AI read on Workers AI (default) | Free up to 10,000 neurons a day; one read uses about 150 to 500 |
+| AI read on Claude (optional) | About $0.10 to $0.25 a read |
+| Umami API (optional) | Free when self-hosted; Pro plan on Umami Cloud |
 
 ## Set up
 
@@ -127,7 +149,7 @@ npm run dev                      # http://localhost:8787
 npm run check                    # self-check plus a deploy dry run
 ```
 
-## How it is built
+## Code layout
 
 ```
 src/index.js     routes, sign-in, caching
@@ -137,7 +159,7 @@ public/          the page: HTML, CSS, one script, no build
 test/check.mjs   assert-based self-check, no network
 ```
 
-The page talks only to its own Worker. The Worker holds every key and calls each API server-side, so no key reaches the browser.
+No key reaches the browser.
 
 ## Security
 
